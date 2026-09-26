@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de ofertas — Carlos Repair</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1E7A4C">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ofertas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1EE; --panel:#FFFFFF; --ink:#16201C; --muted:#5B6A63; --line:#D3DCD7;
+  --field:#F6F8F7; --g:#1E7A4C; --g-soft:#E3F2EA; --b:#2458A6; --b-soft:#E4ECF8;
+  --warn:#A8421F; --warn-soft:#FBEAE3; --focus:#E8A33A;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101614; --panel:#18211E; --ink:#E6EEEA; --muted:#93A39B; --line:#2B3833;
+    --field:#121A17; --g:#4CC287; --g-soft:#15301F; --b:#6E9EEB; --b-soft:#16243A;
+    --warn:#F08A62; --warn-soft:#35190F;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101614; --panel:#18211E; --ink:#E6EEEA; --muted:#93A39B; --line:#2B3833;
+  --field:#121A17; --g:#4CC287; --g-soft:#15301F; --b:#6E9EEB; --b-soft:#16243A;
+  --warn:#F08A62; --warn-soft:#35190F;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:34px;line-height:1;margin:0;letter-spacing:-.2px}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px;max-width:60ch}
+.rule{font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.rule b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.panel h2{font-size:16px;font-weight:600;margin:0 0 14px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}
+input[type=text],input[type=number]{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.row{margin-bottom:16px}
+.money{position:relative}
+.money span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.money input{padding-left:22px}
+.toggle{display:flex;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.toggle button{flex:1;font:inherit;font-size:14px;border:0;background:transparent;color:var(--muted);padding:7px 6px;border-radius:7px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.parts{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.part{display:grid;grid-template-columns:1fr 104px 34px;gap:6px}
+.icon{font:inherit;border:1px solid var(--line);background:var(--field);color:var(--muted);border-radius:8px;cursor:pointer;font-size:16px;line-height:1}
+.icon:hover{color:var(--warn)}
+.add{font:inherit;font-size:14px;background:none;border:1px dashed var(--line);color:var(--ink);border-radius:8px;padding:8px;width:100%;cursor:pointer}
+.add:hover{border-color:var(--muted)}
+.lvl small{display:block;font-size:12px;opacity:.8}
+.repair-box[hidden]{display:none}
+.alert{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.alert strong{display:block;margin-bottom:2px}
+.costs{margin:0;padding:0;list-style:none;font-size:14px}
+.costs li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.costs li:last-child{border-bottom:0;font-weight:700;font-size:15px;padding-top:9px}
+.costs .k{color:var(--muted)}
+.costs li:last-child .k{color:var(--ink)}
+.offers{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+@media (max-width:560px){.offers{grid-template-columns:1fr}}
+.offer{border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--panel);position:relative;overflow:hidden}
+.offer::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+.offer.g{--c:var(--g);--s:var(--g-soft)}
+.offer.b{--c:var(--b);--s:var(--b-soft)}
+.offer h3{margin:0 0 2px;font-size:15px;font-weight:600}
+.offer .desc{font-size:13px;color:var(--muted);margin:0 0 12px}
+.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:58px;line-height:.95;color:var(--c);margin:4px 0 2px}
+.big.no{font-size:26px;line-height:1.1;color:var(--warn);margin:8px 0 6px}
+.cap{font-size:13px;color:var(--muted);margin-bottom:12px}
+.kv{font-size:14px;display:flex;justify-content:space-between;padding:4px 0;border-top:1px dashed var(--line)}
+.kv span:first-child{color:var(--muted)}
+.profit{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--s);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px}
+.profit b{font-size:18px;color:var(--c);white-space:nowrap}
+.profit small{font-size:13px;font-weight:500}
+.sellerlbl{font-size:13px;color:var(--muted);margin:12px 0 6px}
+.sellerbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn.seller{width:100%;background:var(--c);color:var(--panel);border-color:var(--c)}
+.langrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.langrow .toggle{width:auto}
+.langrow .toggle button{padding:5px 12px;font-size:13px}
+.hint{font-size:13px;background:var(--s);border-radius:8px;padding:8px 10px;margin-top:10px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;color:var(--muted);font-weight:500}
+thead th{font-weight:600}
+thead th.g{color:var(--g)} thead th.b{color:var(--b)}
+tr:last-child td{border-bottom:0}
+tr.strong td{font-weight:700;color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:9px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toast{font-size:13px;color:var(--g);align-self:center}
+.empty{color:var(--muted);text-align:center;padding:40px 16px;font-size:15px}
+.hist{margin-top:28px}
+.hist h2{font-size:16px;font-weight:600;margin:0 0 10px}
+.hitem{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:14px}
+.hitem .m{font-weight:600}
+.hitem .d{font-size:12px;color:var(--muted)}
+.pill{font-weight:700;font-size:14px}
+.pill.g{color:var(--g)} .pill.b{color:var(--b)} .pill.x{color:var(--warn);font-weight:500;font-size:13px}
+.hitem .acts{display:flex;gap:6px}
+.link{font:inherit;font-size:13px;background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;padding:2px}
+@media (max-width:560px){.hitem{grid-template-columns:1fr 1fr}.hitem .acts{grid-column:1/-1}}
+@media (prefers-reduced-motion:no-preference){.big{transition:color .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📱 Calculadora de ofertas</h1>
+      <p class="sub">Cuánto ofrecer por un celular usado para repararlo y revenderlo con margen.</p>
+    </div>
+    <div class="rule"><span>🟢 60% → gastas máx. <b>60%</b> del mercado en total</span><span>🔵 70% → gastas máx. <b>70%</b></span></div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <section class="panel" aria-label="Datos del dispositivo">
+      <h2>Datos del dispositivo</h2>
+      <div class="row">
+        <label class="f" for="model">Modelo</label>
+        <input type="text" id="model" placeholder="ej. iPhone 13 128GB">
+      </div>
+      <div class="row">
+        <label class="f" for="market">Precio de mercado</label>
+        <div class="money"><span>$</span><input type="number" id="market" min="0" step="1" inputmode="decimal" placeholder="300"></div>
+      </div>
+      <div class="row">
+        <label class="f">¿Necesita reparación?</label>
+        <div class="toggle" role="group" aria-label="Necesita reparación">
+          <button type="button" id="dmgYes" aria-pressed="true">Sí, tiene daños</button>
+          <button type="button" id="dmgNo" aria-pressed="false">No, funciona bien</button>
+        </div>
+      </div>
+
+      <div class="repair-box" id="repairBox">
+        <div class="row">
+          <label class="f">Piezas (precio sin tax)</label>
+          <div class="parts" id="parts"></div>
+          <button type="button" class="add" id="addPart">+ Agregar pieza</button>
+        </div>
+        <div class="row">
+          <label class="f">Mano de obra</label>
+          <div class="toggle lvl" role="group" aria-label="Nivel de mano de obra" id="levels">
+            <button type="button" data-l="1" aria-pressed="false">Nivel 1<small>$10</small></button>
+            <button type="button" data-l="2" aria-pressed="false">Nivel 2<small>$20</small></button>
+            <button type="button" data-l="3" aria-pressed="false">Nivel 3<small>$30</small></button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="f" for="sellerLabor">Mano de obra que ve el vendedor <span style="opacity:.8">(solo en el mensaje)</span></label>
+          <div class="money"><span>$</span><input type="number" id="sellerLabor" min="0" step="1" inputmode="decimal" placeholder="50"></div>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin:0">Tax 7% sobre piezas · Delivery $5 por pedido (una sola vez). La ganancia es antes de comisiones de venta.</p>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section aria-live="polite">
+      <div id="results"></div>
+      <div class="hist" id="histWrap" hidden>
+        <h2>Evaluaciones guardadas</h2>
+        <div id="hist"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  const LABOR = {1:10,2:20,3:30};
+  const KEY = "cr_ofertas_hist_v1";
+  const state = { damaged:true, level:null, sellerLabor:"50", parts:[{name:"",price:""}], lang:"es" };
+  function syncLevels(){ $("levels").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", +x.dataset.l===state.level)); }
+  const $ = id => document.getElementById(id);
+  const fmt = n => "$" + (Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits: Number.isInteger(Math.round(n*100)/100)?0:2, maximumFractionDigits:2});
+  const floor5 = n => Math.floor(n/5)*5;
+  const r2 = n => Math.round(n*100)/100;
+
+  function renderParts(){
+    const box = $("parts"); box.innerHTML = "";
+    state.parts.forEach((p,i)=>{
+      const row = document.createElement("div"); row.className="part";
+      row.innerHTML = `<input type="text" aria-label="Nombre de la pieza" placeholder="ej. Pantalla" value="${p.name.replace(/"/g,"&quot;")}">
+        <div class="money"><span>$</span><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Precio de la pieza" placeholder="0" value="${p.price}"></div>
+        <button type="button" class="icon" aria-label="Quitar pieza">×</button>`;
+      const [n, pr] = row.querySelectorAll("input");
+      n.addEventListener("input", e=>{p.name=e.target.value; calc();});
+      pr.addEventListener("input", e=>{p.price=e.target.value; calc();});
+      row.querySelector(".icon").addEventListener("click", ()=>{state.parts.splice(i,1); renderParts(); calc();});
+      box.appendChild(row);
+    });
+  }
+
+  $("addPart").addEventListener("click", ()=>{
+    state.parts.push({name:"",price:""}); renderParts();
+    const inputs = $("parts").querySelectorAll(".part input[type=text]");
+    inputs[inputs.length-1].focus();
+  });
+  function setDamaged(v){
+    state.damaged=v;
+    $("dmgYes").setAttribute("aria-pressed", v); $("dmgNo").setAttribute("aria-pressed", !v);
+    $("repairBox").hidden = !v; calc();
+  }
+  $("dmgYes").addEventListener("click",()=>setDamaged(true));
+  $("dmgNo").addEventListener("click",()=>setDamaged(false));
+  $("levels").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    state.level = +b.dataset.l;
+    syncLevels();
+    calc();
+  }));
+  const SL_KEY = "cr_mano_obra_vendedor";
+  try{ const v = localStorage.getItem(SL_KEY); if (v!==null) state.sellerLabor = v; }catch(e){}
+  $("sellerLabor").value = state.sellerLabor;
+  $("sellerLabor").addEventListener("input", e=>{ state.sellerLabor = e.target.value; try{ localStorage.setItem(SL_KEY, state.sellerLabor); }catch(err){} });
+  $("model").addEventListener("input", calc);
+  $("market").addEventListener("input", calc);
+
+  function compute(){
+    const market = parseFloat($("market").value);
+    const model = $("model").value.trim();
+    const missing = [];
+    if (!(market>0)) return {needs:"market"};
+    let parts=[], sum=0, tax=0, delivery=0, labor=0;
+    if (state.damaged){
+      state.parts.forEach((p,i)=>{
+        const name = p.name.trim(), hasPrice = p.price!=="" && !isNaN(parseFloat(p.price));
+        if (!name && !hasPrice) return;
+        if (!hasPrice){ missing.push(name || `Pieza ${i+1}`); return; }
+        parts.push({name: name || `Pieza ${i+1}`, price: parseFloat(p.price)});
+      });
+      if (missing.length) return {needs:"parts", missing};
+      if (!state.level) return {needs:"level"};
+      sum = r2(parts.reduce((a,p)=>a+p.price,0));
+      tax = r2(sum*0.07);
+      delivery = parts.length ? 5 : 0;
+      labor = LABOR[state.level];
+    }
+    const repair = r2(sum+tax+delivery+labor);
+    const scen = [ {pct:60, keep:0.60, cls:"g", dot:"🟢"}, {pct:70, keep:0.70, cls:"b", dot:"🔵"} ].map(s=>{
+      const budget = r2(market*s.keep);
+      const max = r2(budget-repair);
+      const ok = max>=0;
+      const offer = ok ? floor5(max) : null;
+      const total = ok ? r2(offer+repair) : null;
+      const profit = ok ? r2(market-total) : null;
+      return {...s, budget, max, ok, offer, total, profit, pctProfit: ok ? Math.round(profit/market*100) : null, gap: ok?0:r2(-max), minMarket: r2(repair/s.keep)};
+    });
+    return {model, market, parts, sum, tax, delivery, labor, level:state.level, repair, damaged:state.damaged, scen};
+  }
+
+  function offerCard(s, market){
+    const title = `${s.dot} Oferta al ${s.pct}% del valor`;
+    const desc = `Gastas máximo el ${Math.round(s.keep*100)}% del mercado en total`;
+    if (!s.ok){
+      return `<div class="offer ${s.cls}"><h3>${title}</h3><p class="desc">${desc}</p>
+        <div class="big no">No conviene comprarlo bajo este escenario.</div>
+        <div class="kv"><span>Presupuesto total</span><span>${fmt(s.budget)}</span></div>
+        <div class="kv"><span>Oferta máxima calculada</span><span>−${fmt(s.gap)}</span></div>
+        <div class="hint">Faltan <b>${fmt(s.gap)}</b> para que sea viable. Necesitaría un precio de mercado de al menos <b>${fmt(Math.ceil(s.minMarket))}</b>.</div></div>`;
+    }
+    return `<div class="offer ${s.cls}"><h3>${title}</h3><p class="desc">${desc}</p>
+      <div class="big">${fmt(s.offer)}</div><div class="cap">Oferta recomendada</div>
+      <div class="kv"><span>Presupuesto total</span><span>${fmt(s.budget)}</span></div>
+      <div class="kv"><span>Oferta máxima calculada</span><span>${fmt(s.max)}</span></div>
+      <div class="kv"><span>Costo total tras comprar y reparar</span><span>${fmt(s.total)}</span></div>
+      <div class="profit"><span>Ganancia al venderlo en ${fmt(market)}</span><b>${fmt(s.profit)} <small>(${s.pctProfit}%)</small></b></div>
+      <div class="sellerlbl">💬 Mensaje para el vendedor (${fmt(s.offer)})</div>
+      <div class="sellerbtns"><button type="button" class="btn seller" data-seller="${s.pct}" data-l="es">🇪🇸 Español</button><button type="button" class="btn seller" data-seller="${s.pct}" data-l="en">🇺🇸 English</button></div></div>`;
+  }
+
+  let last = null;
+  function calc(){
+    const r = compute(); last = r;
+    const out = $("results");
+    if (r.needs==="market"){ out.innerHTML = `<div class="panel empty">Escribe el precio de mercado para ver las dos ofertas.</div>`; return; }
+    if (r.needs==="parts"){ out.innerHTML = `<div class="alert"><strong>Falta el precio de: ${r.missing.join(", ")}</strong>Agrégalo para calcular. Si esa pieza no hace falta, quítala.</div>`; return; }
+    if (r.needs==="level"){ out.innerHTML = `<div class="alert"><strong>Elige el nivel de mano de obra</strong>Nivel 1 = $10, Nivel 2 = $20, Nivel 3 = $30.</div>`; return; }
+
+    const costRows = r.damaged ? `
+      ${r.parts.map(p=>`<li><span class="k">${esc(p.name)}</span><span>${fmt(p.price)}</span></li>`).join("")}
+      ${r.parts.length>1?`<li><span class="k">Piezas</span><span>${fmt(r.sum)}</span></li>`:""}
+      ${r.parts.length?`<li><span class="k">Tax 7%</span><span>${fmt(r.tax)}</span></li><li><span class="k">Delivery</span><span>${fmt(r.delivery)}</span></li>`:""}
+      <li><span class="k">Mano de obra Nivel ${r.level}</span><span>${fmt(r.labor)}</span></li>
+      <li><span class="k">Total reparación</span><span>${fmt(r.repair)}</span></li>`
+      : `<li><span class="k">Sin daños: no se suman piezas, delivery ni mano de obra</span><span></span></li><li><span class="k">Total reparación</span><span>$0</span></li>`;
+
+    const [a,b] = r.scen;
+    const cell = (s,k)=> s.ok ? fmt(s[k]) : "—";
+    out.innerHTML = `
+      <div class="panel"><h2>🔧 Costos de reparación ${r.model?`· <span style="font-weight:500;color:var(--muted)">${esc(r.model)}</span>`:""}</h2><ul class="costs">${costRows}</ul></div>
+      <div class="offers">${offerCard(a, r.market)}${offerCard(b, r.market)}</div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>📊 Comparación</th><th class="g">60% del valor</th><th class="b">70% del valor</th></tr></thead>
+        <tbody>
+          <tr><td>Presupuesto total</td><td>${fmt(a.budget)}</td><td>${fmt(b.budget)}</td></tr>
+          <tr><td>Reparación total</td><td>${fmt(r.repair)}</td><td>${fmt(r.repair)}</td></tr>
+          <tr><td>Oferta máxima</td><td>${a.ok?fmt(a.max):"−"+fmt(a.gap)}</td><td>${b.ok?fmt(b.max):"−"+fmt(b.gap)}</td></tr>
+          <tr class="strong"><td>Oferta redondeada</td><td>${a.ok?fmt(a.offer):"No conviene"}</td><td>${b.ok?fmt(b.offer):"No conviene"}</td></tr>
+          <tr><td>Costo total final</td><td>${cell(a,"total")}</td><td>${cell(b,"total")}</td></tr>
+          <tr class="strong"><td>Ganancia al vender en ${fmt(r.market)}</td><td>${a.ok?fmt(a.profit)+" ("+a.pctProfit+"%)":"—"}</td><td>${b.ok?fmt(b.profit)+" ("+b.pctProfit+"%)":"—"}</td></tr>
+        </tbody></table></div>
+      <div class="actions">
+        <button class="btn primary" id="copy">Copiar resumen</button>
+        <button class="btn" id="save">Guardar evaluación</button>
+        <button class="btn" id="reset">Nuevo teléfono</button>
+        <span class="toast" id="toast"></span>
+      </div>`;
+    $("copy").onclick = copySummary;
+    $("save").onclick = saveEval;
+    $("reset").onclick = resetAll;
+    out.querySelectorAll("[data-seller]").forEach(b=>b.onclick=()=>{ const sc=r.scen.find(x=>x.pct==b.dataset.seller); copyText(sellerText(r, sc, b.dataset.l), b.dataset.l==="en" ? "Mensaje en inglés copiado" : "Mensaje en español copiado"); });
+  }
+
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+  function toast(t){ const el=$("toast"); if(!el) return; el.textContent=t; setTimeout(()=>{ if(el) el.textContent=""; },2200); }
+
+  function summaryText(r){
+    const L=[];
+    L.push("📱 DISPOSITIVO", `Modelo: ${r.model||"—"}`, "", "💰 PRECIO DE MERCADO", fmt(r.market), "", "🔧 COSTOS DE REPARACIÓN");
+    if (r.damaged){
+      r.parts.forEach(p=>L.push(`• ${p.name}: ${fmt(p.price)}`));
+      if (r.parts.length){ L.push(`• Piezas: ${fmt(r.sum)}`, `• Tax 7%: ${fmt(r.tax)}`, `• Delivery: ${fmt(r.delivery)}`); }
+      L.push(`• Mano de obra Nivel ${r.level}: ${fmt(r.labor)}`);
+    } else L.push("• Sin daños");
+    L.push(`• Total reparación: ${fmt(r.repair)}`);
+    r.scen.forEach(s=>{
+      L.push("", `${s.dot} OFERTA AL ${s.pct}% DEL VALOR`, `Presupuesto total permitido: ${fmt(s.budget)}`);
+      if (s.ok) L.push(`Oferta máxima calculada: ${fmt(s.max)}`, `Oferta recomendada: ${fmt(s.offer)}`, `Costo total después de comprar y reparar: ${fmt(s.total)}`, `Ganancia al venderlo en ${fmt(r.market)}: ${fmt(s.profit)} (${s.pctProfit}%)`);
+      else L.push(`Oferta máxima calculada: −${fmt(s.gap)}`, "No conviene comprarlo bajo este escenario.", `Faltan ${fmt(s.gap)} para que sea viable.`);
+    });
+    return L.join("\n");
+  }
+  function copyText(t, okMsg){
+    const fallback = ()=>{ const ta=document.createElement("textarea"); ta.value=t; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); toast(okMsg);}catch(e){toast("No se pudo copiar");} ta.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>toast(okMsg), fallback);
+    else fallback();
+  }
+  function copySummary(){
+    if (!last || last.needs) return;
+    copyText(summaryText(last), "Resumen copiado");
+  }
+  function sellerText(r, sc, lang){
+    const en = lang==="en";
+    const model = r.model || (en ? "the phone" : "el teléfono");
+    const L=[];
+    const slv = parseFloat(state.sellerLabor);
+    const SELLER_LABOR = (state.sellerLabor==="" || isNaN(slv) || slv<0) ? r.labor : r2(slv);
+    const shownRepair = r2(r.sum + r.tax + r.delivery + SELLER_LABOR);
+    if (r.damaged && r.repair>0){
+      L.push(en ? `Hi! I checked ${model}. To get it working again it needs:` : `Hola, revisé ${r.model? "el "+r.model : "el teléfono"}. Para dejarlo funcionando necesita:`, "");
+      r.parts.forEach(p=>L.push(`• ${p.name}: ${fmt(p.price)}`));
+      if (r.parts.length){
+        L.push(en ? `• Sales tax (7%): ${fmt(r.tax)}` : `• Impuesto (7%): ${fmt(r.tax)}`);
+        L.push(en ? `• Parts shipping: ${fmt(r.delivery)}` : `• Envío de las piezas: ${fmt(r.delivery)}`);
+      }
+      L.push(en ? `• Labor: ${fmt(SELLER_LABOR)}` : `• Mano de obra: ${fmt(SELLER_LABOR)}`);
+      L.push("", en ? `Total repair cost: ${fmt(shownRepair)}` : `Total de la reparación: ${fmt(shownRepair)}`, "");
+      L.push(en ? `Taking that cost into account, I can offer you ${fmt(sc.offer)} for it.` : `Tomando en cuenta ese costo, te puedo ofrecer ${fmt(sc.offer)}.`);
+    } else {
+      L.push(en ? `Hi! I'm interested in ${model}. I can offer you ${fmt(sc.offer)} for it.` : `Hola, me interesa ${r.model? "el "+r.model : "el teléfono"}. Te puedo ofrecer ${fmt(sc.offer)}.`);
+    }
+    L.push(en ? "If that works for you, we can close the deal today." : "Si te sirve, lo podemos cerrar hoy.");
+    return L.join("\n");
+  }
+
+  function loadHist(){ try{ return JSON.parse(localStorage.getItem(KEY)||"[]")||[]; }catch(e){ return []; } }
+  function storeHist(h){ try{ localStorage.setItem(KEY, JSON.stringify(h)); return true; }catch(e){ return false; } }
+  function saveEval(){
+    if (!last || last.needs) return;
+    const h = loadHist();
+    h.unshift({ id:Date.now(), model:last.model||"Sin modelo", market:last.market, repair:last.repair,
+      o60:last.scen[0].ok?last.scen[0].offer:null, o70:last.scen[1].ok?last.scen[1].offer:null,
+      g60:last.scen[0].profit, g70:last.scen[1].profit,
+      input:{ model:$("model").value, market:$("market").value, damaged:state.damaged, level:state.level, parts:state.parts } });
+    storeHist(h.slice(0,50)) ? toast("Evaluación guardada") : toast("No se pudo guardar en este navegador");
+    renderHist();
+  }
+  function renderHist(){
+    const h = loadHist(); $("histWrap").hidden = !h.length;
+    $("hist").innerHTML = h.map(x=>`<div class="hitem">
+      <div><div class="m">${esc(x.model)}</div><div class="d">Mercado ${fmt(x.market)} · Reparación ${fmt(x.repair)}</div></div>
+      <div>${x.o60!==null?`<span class="pill g">🟢 ${fmt(x.o60)}</span>${x.g60!=null?`<div class="d">gana ${fmt(x.g60)}</div>`:""}`:`<span class="pill x">🟢 No conviene</span>`}</div>
+      <div>${x.o70!==null?`<span class="pill b">🔵 ${fmt(x.o70)}</span>${x.g70!=null?`<div class="d">gana ${fmt(x.g70)}</div>`:""}`:`<span class="pill x">🔵 No conviene</span>`}</div>
+      <div class="acts"><button class="link" data-open="${x.id}">Abrir</button><button class="link" data-del="${x.id}">Borrar</button></div></div>`).join("");
+    $("hist").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ storeHist(loadHist().filter(x=>x.id!=b.dataset.del)); renderHist(); });
+    $("hist").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
+      const x = loadHist().find(y=>y.id==b.dataset.open); if(!x) return;
+      $("model").value=x.input.model; $("market").value=x.input.market;
+      state.parts = x.input.parts.length ? x.input.parts.map(p=>({...p})) : [{name:"",price:""}];
+      state.level = x.input.level;
+      syncLevels();
+      renderParts(); setDamaged(x.input.damaged); window.scrollTo({top:0});
+    });
+  }
+  function resetAll(){
+    $("model").value=""; $("market").value=""; state.parts=[{name:"",price:""}]; state.level=null; syncLevels();
+    renderParts(); setDamaged(true); $("model").focus();
+  }
+
+  renderParts(); calc(); renderHist();
+})();
+</script>
+
+<!-- PWA: registra el service worker para que funcione offline -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW no registrado:', err));
+  });
+}
+</script>
+</body>
+</html>
