@@ -1,5 +1,5 @@
 // Cambia este número cada vez que actualices la app (v2, v3...)
-const CACHE = 'ofertas-v1';
+const CACHE = 'ofertas-v2';
 
 const FILES = [
   './',

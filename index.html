@@ -159,9 +159,13 @@ tr.strong td{font-weight:700;color:var(--ink)}
 
       <div class="repair-box" id="repairBox">
         <div class="row">
-          <label class="f">Piezas (precio sin tax)</label>
+          <label class="f">Piezas</label>
           <div class="parts" id="parts"></div>
           <button type="button" class="add" id="addPart">+ Agregar pieza</button>
+        </div>
+        <div class="row">
+          <label class="f" for="delivery">Delivery <span style="opacity:.8">(total, si te cobran)</span></label>
+          <div class="money"><span>$</span><input type="number" id="delivery" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
         </div>
         <div class="row">
           <label class="f">Mano de obra</label>
@@ -175,7 +179,7 @@ tr.strong td{font-weight:700;color:var(--ink)}
           <label class="f" for="sellerLabor">Mano de obra que ve el vendedor <span style="opacity:.8">(solo en el mensaje)</span></label>
           <div class="money"><span>$</span><input type="number" id="sellerLabor" min="0" step="1" inputmode="decimal" placeholder="50"></div>
         </div>
-        <p style="font-size:13px;color:var(--muted);margin:0">Tax 7% sobre piezas · Delivery $5 por pedido (una sola vez). La ganancia es antes de comisiones de venta.</p>
+        <p style="font-size:13px;color:var(--muted);margin:0">La ganancia es antes de comisiones de venta.</p>
       </div>
     </section>
 
@@ -239,13 +243,14 @@ tr.strong td{font-weight:700;color:var(--ink)}
   $("sellerLabor").addEventListener("input", e=>{ state.sellerLabor = e.target.value; try{ localStorage.setItem(SL_KEY, state.sellerLabor); }catch(err){} });
   $("model").addEventListener("input", calc);
   $("market").addEventListener("input", calc);
+  $("delivery").addEventListener("input", calc);
 
   function compute(){
     const market = parseFloat($("market").value);
     const model = $("model").value.trim();
     const missing = [];
     if (!(market>0)) return {needs:"market"};
-    let parts=[], sum=0, tax=0, delivery=0, labor=0;
+    let parts=[], sum=0, delivery=0, labor=0;
     if (state.damaged){
       state.parts.forEach((p,i)=>{
         const name = p.name.trim(), hasPrice = p.price!=="" && !isNaN(parseFloat(p.price));
@@ -256,11 +261,10 @@ tr.strong td{font-weight:700;color:var(--ink)}
       if (missing.length) return {needs:"parts", missing};
       if (!state.level) return {needs:"level"};
       sum = r2(parts.reduce((a,p)=>a+p.price,0));
-      tax = r2(sum*0.07);
-      delivery = parts.length ? 5 : 0;
+      delivery = r2(Math.max(0, parseFloat($("delivery").value) || 0));
       labor = LABOR[state.level];
     }
-    const repair = r2(sum+tax+delivery+labor);
+    const repair = r2(sum+delivery+labor);
     const scen = [ {pct:60, keep:0.60, cls:"g", dot:"🟢"}, {pct:70, keep:0.70, cls:"b", dot:"🔵"} ].map(s=>{
       const budget = r2(market*s.keep);
       const max = r2(budget-repair);
@@ -270,7 +274,7 @@ tr.strong td{font-weight:700;color:var(--ink)}
       const profit = ok ? r2(market-total) : null;
       return {...s, budget, max, ok, offer, total, profit, pctProfit: ok ? Math.round(profit/market*100) : null, gap: ok?0:r2(-max), minMarket: r2(repair/s.keep)};
     });
-    return {model, market, parts, sum, tax, delivery, labor, level:state.level, repair, damaged:state.damaged, scen};
+    return {model, market, parts, sum, delivery, labor, level:state.level, repair, damaged:state.damaged, scen};
   }
 
   function offerCard(s, market){
@@ -304,7 +308,7 @@ tr.strong td{font-weight:700;color:var(--ink)}
     const costRows = r.damaged ? `
       ${r.parts.map(p=>`<li><span class="k">${esc(p.name)}</span><span>${fmt(p.price)}</span></li>`).join("")}
       ${r.parts.length>1?`<li><span class="k">Piezas</span><span>${fmt(r.sum)}</span></li>`:""}
-      ${r.parts.length?`<li><span class="k">Tax 7%</span><span>${fmt(r.tax)}</span></li><li><span class="k">Delivery</span><span>${fmt(r.delivery)}</span></li>`:""}
+      ${r.delivery?`<li><span class="k">Delivery</span><span>${fmt(r.delivery)}</span></li>`:""}
       <li><span class="k">Mano de obra Nivel ${r.level}</span><span>${fmt(r.labor)}</span></li>
       <li><span class="k">Total reparación</span><span>${fmt(r.repair)}</span></li>`
       : `<li><span class="k">Sin daños: no se suman piezas, delivery ni mano de obra</span><span></span></li><li><span class="k">Total reparación</span><span>$0</span></li>`;
@@ -344,7 +348,8 @@ tr.strong td{font-weight:700;color:var(--ink)}
     L.push("📱 DISPOSITIVO", `Modelo: ${r.model||"—"}`, "", "💰 PRECIO DE MERCADO", fmt(r.market), "", "🔧 COSTOS DE REPARACIÓN");
     if (r.damaged){
       r.parts.forEach(p=>L.push(`• ${p.name}: ${fmt(p.price)}`));
-      if (r.parts.length){ L.push(`• Piezas: ${fmt(r.sum)}`, `• Tax 7%: ${fmt(r.tax)}`, `• Delivery: ${fmt(r.delivery)}`); }
+      if (r.parts.length) L.push(`• Piezas: ${fmt(r.sum)}`);
+      if (r.delivery) L.push(`• Delivery: ${fmt(r.delivery)}`);
       L.push(`• Mano de obra Nivel ${r.level}: ${fmt(r.labor)}`);
     } else L.push("• Sin daños");
     L.push(`• Total reparación: ${fmt(r.repair)}`);
@@ -370,14 +375,11 @@ tr.strong td{font-weight:700;color:var(--ink)}
     const L=[];
     const slv = parseFloat(state.sellerLabor);
     const SELLER_LABOR = (state.sellerLabor==="" || isNaN(slv) || slv<0) ? r.labor : r2(slv);
-    const shownRepair = r2(r.sum + r.tax + r.delivery + SELLER_LABOR);
+    const shownRepair = r2(r.sum + r.delivery + SELLER_LABOR);
     if (r.damaged && r.repair>0){
       L.push(en ? `Hi! I checked ${model}. To get it working again it needs:` : `Hola, revisé ${r.model? "el "+r.model : "el teléfono"}. Para dejarlo funcionando necesita:`, "");
       r.parts.forEach(p=>L.push(`• ${p.name}: ${fmt(p.price)}`));
-      if (r.parts.length){
-        L.push(en ? `• Sales tax (7%): ${fmt(r.tax)}` : `• Impuesto (7%): ${fmt(r.tax)}`);
-        L.push(en ? `• Parts shipping: ${fmt(r.delivery)}` : `• Envío de las piezas: ${fmt(r.delivery)}`);
-      }
+      if (r.delivery) L.push(en ? `• Parts shipping: ${fmt(r.delivery)}` : `• Envío de las piezas: ${fmt(r.delivery)}`);
       L.push(en ? `• Labor: ${fmt(SELLER_LABOR)}` : `• Mano de obra: ${fmt(SELLER_LABOR)}`);
       L.push("", en ? `Total repair cost: ${fmt(shownRepair)}` : `Total de la reparación: ${fmt(shownRepair)}`, "");
       L.push(en ? `Taking that cost into account, I can offer you ${fmt(sc.offer)} for it.` : `Tomando en cuenta ese costo, te puedo ofrecer ${fmt(sc.offer)}.`);
@@ -396,7 +398,7 @@ tr.strong td{font-weight:700;color:var(--ink)}
     h.unshift({ id:Date.now(), model:last.model||"Sin modelo", market:last.market, repair:last.repair,
       o60:last.scen[0].ok?last.scen[0].offer:null, o70:last.scen[1].ok?last.scen[1].offer:null,
       g60:last.scen[0].profit, g70:last.scen[1].profit,
-      input:{ model:$("model").value, market:$("market").value, damaged:state.damaged, level:state.level, parts:state.parts } });
+      input:{ model:$("model").value, market:$("market").value, damaged:state.damaged, level:state.level, parts:state.parts, delivery:$("delivery").value } });
     storeHist(h.slice(0,50)) ? toast("Evaluación guardada") : toast("No se pudo guardar en este navegador");
     renderHist();
   }
@@ -410,7 +412,7 @@ tr.strong td{font-weight:700;color:var(--ink)}
     $("hist").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ storeHist(loadHist().filter(x=>x.id!=b.dataset.del)); renderHist(); });
     $("hist").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
       const x = loadHist().find(y=>y.id==b.dataset.open); if(!x) return;
-      $("model").value=x.input.model; $("market").value=x.input.market;
+      $("model").value=x.input.model; $("market").value=x.input.market; $("delivery").value=x.input.delivery||"";
       state.parts = x.input.parts.length ? x.input.parts.map(p=>({...p})) : [{name:"",price:""}];
       state.level = x.input.level;
       syncLevels();
@@ -418,7 +420,7 @@ tr.strong td{font-weight:700;color:var(--ink)}
     });
   }
   function resetAll(){
-    $("model").value=""; $("market").value=""; state.parts=[{name:"",price:""}]; state.level=null; syncLevels();
+    $("model").value=""; $("market").value=""; $("delivery").value=""; state.parts=[{name:"",price:""}]; state.level=null; syncLevels();
     renderParts(); setDamaged(true); $("model").focus();
   }
 
